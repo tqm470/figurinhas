@@ -8,3 +8,4 @@ build/
 .kotlin/
 signing/*.jks
 signing/signing.properties
+*.apk
