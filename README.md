@@ -3,6 +3,8 @@
 A small, free Android app that makes WhatsApp stickers out of GIFs, videos and photos.
 It has no ads, no premium tier, no account, and no internet permission.
 
+This repository also contains **[Daily](daily/README.md)**, a tiny (~30 KB) app for daily tasks, repeating tasks, and a per-day notes-and-photos board.
+
 ## Features
 
 - **Animated stickers from GIFs and videos** (MP4, WebM, MOV) and **static stickers from photos**.

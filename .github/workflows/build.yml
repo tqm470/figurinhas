@@ -43,20 +43,29 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: ./gradlew assembleRelease
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk Figurinhas.apk
+      - name: Rename APKs
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk Figurinhas.apk
+          cp daily/build/outputs/apk/release/daily-release.apk Daily.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: Figurinhas-apk
           path: Figurinhas.apk
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Daily-apk
+          path: Daily.apk
+
       # Push a tag like v1.0.1 to publish a GitHub Release you can download straight from your phone.
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: Figurinhas.apk
+          files: |
+            Figurinhas.apk
+            Daily.apk
           generate_release_notes: true
 
       # Every push to a branch (and manual runs) also publishes a test build to the
@@ -68,6 +77,8 @@ jobs:
           tag_name: build-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           name: Test build ${{ github.run_number }} (${{ github.ref_name }})
-          body: Automatic build of ${{ github.sha }}. Download Figurinhas.apk below and open it on your phone.
+          body: Automatic build of ${{ github.sha }}. Download Figurinhas.apk or Daily.apk below and open it on your phone.
           prerelease: true
-          files: Figurinhas.apk
+          files: |
+            Figurinhas.apk
+            Daily.apk

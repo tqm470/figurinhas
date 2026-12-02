@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Figurinhas"
 include(":app")
+include(":daily")

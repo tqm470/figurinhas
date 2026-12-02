@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A notepad page with two ticked lines and one open line. 108dp canvas, art in the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M38,28 L70,28 Q76,28 76,34 L76,74 Q76,80 70,80 L38,80 Q32,80 32,74 L32,34 Q32,28 38,28 Z" />
+    <path android:strokeColor="#FF4F5BD5" android:strokeWidth="3.5" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M39,41 L42,44 L47,38 M39,54 L42,57 L47,51" />
+    <path android:strokeColor="#FFB8BDF0" android:strokeWidth="3.5" android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M53,41 L68,41 M53,54 L68,54 M53,67 L68,67" />
+    <path android:strokeColor="#FF4F5BD5" android:strokeWidth="3" android:fillColor="#00000000"
+        android:pathData="M39,64 L46,64 L46,70 L39,70 Z" />
+</vector>
