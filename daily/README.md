@@ -5,7 +5,7 @@ A tiny Android app for daily tasks and notes. No alarms, no notifications, no ac
 - **Tasks per day** with a checkbox. Tick them off day by day.
 - **Repeat patterns**: one day only, every *N* days, weekly on chosen weekdays (every *N* weeks), or monthly on a day of the month (every *N* months; 12 gives yearly). Optional end date.
 - **Delete choices** for repeating tasks: just this day, this day and later, or the whole task.
-- **A free board for every day**: write anything, and add photos from the gallery or the camera.
+- **A free board for every day**: write anything, and add photos from the gallery or the camera, or share photos into Daily from any app.
 - Week strip with each day's progress, swipe left/right to change day, tap the date for a calendar, ☰ lists all tasks.
 
 ## Small and fast on purpose

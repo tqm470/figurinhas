@@ -19,7 +19,6 @@ import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
-import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -68,7 +67,6 @@ public final class MainActivity extends Activity {
     private EditText boardText;
     private ScrollView scroll;
     private boolean binding;  // true while the UI is being filled in, so edits are not echoed back
-    private GestureDetector swipe;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -82,6 +80,30 @@ public final class MainActivity extends Activity {
         drawEdgeToEdge();
         setContentView(buildUi());
         render();
+        if (saved == null) handleShare(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleShare(intent);
+    }
+
+    /** Photos shared from another app go onto the board of the day on screen. */
+    @SuppressWarnings("deprecation")
+    private void handleShare(Intent intent) {
+        if (intent == null) return;
+        ArrayList<Uri> uris = new ArrayList<>();
+        if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            Uri u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (u != null) uris.add(u);
+        } else if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
+            ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (list != null) uris.addAll(list);
+        }
+        if (uris.isEmpty()) return;
+        setIntent(new Intent(Intent.ACTION_MAIN));  // don't import again on recreation
+        importPhotos(day, uris, false);
     }
 
     @Override
@@ -223,25 +245,49 @@ public final class MainActivity extends Activity {
         photoButtons.addView(Ui.pill(this, "+ Camera", false, v -> takePhoto()), Ui.margins(Ui.wrap(), this, 8, 0, 0, 0));
         content.addView(photoButtons, Ui.margins(Ui.fill(), this, 0, 10, 0, 0));
 
-        // Swipe left/right anywhere to move between days.
-        float minFling = 600 * getResources().getDisplayMetrics().density;
-        float minDistance = Ui.dp(this, 80);
-        swipe = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
-            @Override
-            public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
-                if (a == null) return false;
-                float dx = b.getX() - a.getX(), dy = b.getY() - a.getY();
-                if (Math.abs(vx) < minFling || Math.abs(dx) < minDistance || Math.abs(dx) < 2 * Math.abs(dy)) return false;
-                setDay(day + (dx < 0 ? 1 : -1));
-                return true;
-            }
-        });
         return root;
     }
 
+    // Swipe left/right anywhere (except inside the board text) to move between days: a quick,
+    // mostly horizontal stroke of at least 80dp. Judged on distance and time rather than fling
+    // velocity, so it also works when touch events arrive coarsely.
+    private float downX, downY;
+    private long downTime;
+    private boolean swipeable;
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (swipe != null) swipe.onTouchEvent(ev);
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: {
+                downX = ev.getRawX();
+                downY = ev.getRawY();
+                downTime = ev.getEventTime();
+                int[] at = new int[2];
+                boardText.getLocationOnScreen(at);
+                swipeable = !(downX >= at[0] && downX < at[0] + boardText.getWidth()
+                        && downY >= at[1] && downY < at[1] + boardText.getHeight());
+                break;
+            }
+            case MotionEvent.ACTION_POINTER_DOWN:
+                swipeable = false;
+                break;
+            case MotionEvent.ACTION_UP: {
+                float dx = ev.getRawX() - downX, dy = ev.getRawY() - downY;
+                if (swipeable && ev.getEventTime() - downTime < 700 && Math.abs(dx) >= Ui.dp(this, 80)
+                        && Math.abs(dx) > 2 * Math.abs(dy)) {
+                    // Cancel the gesture for the views below so it can't also count as a tap.
+                    MotionEvent cancel = MotionEvent.obtain(ev);
+                    cancel.setAction(MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(cancel);
+                    cancel.recycle();
+                    setDay(day + (dx < 0 ? 1 : -1));
+                    return true;
+                }
+                break;
+            }
+            default:
+                break;
+        }
         return super.dispatchTouchEvent(ev);
     }
 
@@ -281,9 +327,12 @@ public final class MainActivity extends Activity {
 
             LocalDate date = LocalDate.ofEpochDay(d);
             int fg = selected ? R.color.on_accent : R.color.text2;
-            cell.addView(Ui.text(this, date.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.getDefault()), 12, fg, null));
+            TextView name = Ui.text(this, date.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.getDefault()), 12, fg, null);
+            name.setGravity(Gravity.CENTER);
+            cell.addView(name);
             TextView num = Ui.text(this, String.valueOf(date.getDayOfMonth()), 17,
                     selected ? R.color.on_accent : d == today ? R.color.accent : R.color.text, Ui.MEDIUM);
+            num.setGravity(Gravity.CENTER);
             cell.addView(num);
 
             List<Store.Task> tasks = store.tasksOn(d);
@@ -291,7 +340,9 @@ public final class MainActivity extends Activity {
             for (Store.Task t : tasks) if (t.isDone(d)) done++;
             String status = tasks.isEmpty() ? (store.board(d).isEmpty() ? " " : "•")
                     : done == tasks.size() ? "✓" : done + "/" + tasks.size();
-            cell.addView(Ui.text(this, status, 11, fg, null));
+            TextView st = Ui.text(this, status, 11, fg, null);
+            st.setGravity(Gravity.CENTER);
+            cell.addView(st);
 
             week.addView(cell, Ui.margins(Ui.weight(1), this, 2, 0, 2, 0));
         }
@@ -481,7 +532,11 @@ public final class MainActivity extends Activity {
         }
         boolean camera = request == REQ_CAMERA;
         if (!camera && uris.isEmpty()) return;
+        importPhotos(target, uris, camera);
+    }
 
+    /** Copies the photos (and/or the camera shot) into app storage off the main thread, then attaches them. */
+    private void importPhotos(long target, List<Uri> uris, boolean camera) {
         io.execute(() -> {
             ArrayList<String> added = new ArrayList<>();
             int failed = 0;
@@ -515,9 +570,10 @@ public final class MainActivity extends Activity {
         });
     }
 
+    @SuppressWarnings("deprecation")
     private void showPhoto(String name) {
         long photoDay = day;
-        Dialog d = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        Dialog d = new Dialog(this, android.R.style.Theme_Black_NoTitleBar);
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.BLACK);
         Ui.padForInsets(frame);
@@ -548,6 +604,11 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
 
         d.setContentView(frame);
+        Window w = d.getWindow();
+        w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        w.setStatusBarColor(Color.BLACK);
+        w.setNavigationBarColor(Color.BLACK);
+        w.getDecorView().setSystemUiVisibility(0);  // light icons on the black bars
         d.show();
     }
 
